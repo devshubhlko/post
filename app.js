@@ -30,6 +30,8 @@ const state = {
     isTextSelected: false,
     resizeCorners: null,
     sideHandles: null,
+    brandingEnabled: false,
+    brandingTemplate: null,
     activeTextId: 'text-1',
     texts: [
         {
@@ -39,7 +41,7 @@ const state = {
             fontName: 'Noto Sans Devanagari',
             fontSize: 52,
             color: '#111111',
-            isBold: true,
+            isBold: false,
             isItalic: false,
             isUnderline: false,
             alignment: 'center',
@@ -79,9 +81,10 @@ const imageGrid = document.getElementById('image-grid');
 const btnLoadMore = document.getElementById('btn-load-more');
 const loadMoreSpinner = document.getElementById('load-more-spinner');
 
-// Post Format Controls (9:16 Story vs 1:1 Square)
+// Post Format Controls (9:16 Story vs 1:1 Square vs 16:9 YT)
 const btnFormatStory = document.getElementById('btn-format-story');
 const btnFormatSquare = document.getElementById('btn-format-square');
+const btnFormatYt = document.getElementById('btn-format-yt');
 const previewAspectContainer = document.getElementById('preview-aspect-container');
 const previewFormatPill = document.getElementById('preview-format-pill');
 
@@ -109,6 +112,8 @@ const activeLayerTitle = document.getElementById('active-layer-title');
 const styleTargetLayer = document.getElementById('style-target-layer');
 const btnDuplicateText = document.getElementById('btn-duplicate-text');
 const btnDeleteText = document.getElementById('btn-delete-text');
+const toggleBrandingCheckbox = document.getElementById('toggle-branding');
+const brandingPreviewLabel = document.getElementById('branding-preview-label');
 
 // Font Style Buttons (Bold, Italic, Underline)
 const btnStyleBold = document.getElementById('btn-style-bold');
@@ -132,6 +137,9 @@ const sizeVal = document.getElementById('size-val');
 const positionSlider = document.getElementById('position-slider');
 const positionVal = document.getElementById('position-val');
 const alignButtons = document.querySelectorAll('#align-group .btn-toggle');
+
+// Top App Mode Link (Image -> Video)
+const btnModeVideo = document.getElementById('btn-mode-video');
 
 // Canvas
 const canvas = document.getElementById('preview-canvas');
@@ -241,23 +249,134 @@ async function loadGoogleFontsDatabase() {
     }
 }
 
+function getFormatDimensions(format = state.format) {
+    if (format === '1:1') {
+        return { width: 1080, height: 1080, label: '1:1 Square', slug: '1x1_square' };
+    }
+    if (format === '16:9') {
+        return { width: 1920, height: 1080, label: '16:9 YT', slug: '16x9_yt' };
+    }
+    return { width: 1080, height: 1920, label: '9:16 Story', slug: '9x16_story' };
+}
+
 function setupCanvas() {
-    canvas.width = 1080;
-    canvas.height = state.format === '1:1' ? 1080 : 1920;
+    const dims = getFormatDimensions();
+    canvas.width = dims.width;
+    canvas.height = dims.height;
 }
 
 // --- TEXT LAYERS MANAGEMENT ---
+function getContrastDefaultColor() {
+    if (state.bgType === 'image') return '#ffffff';
+    return isColorLight(state.solidColor) ? '#111111' : '#ffffff';
+}
+
+function getTextDisplayName(textItem) {
+    if (!textItem) return 'Text 1';
+    if (textItem.isBranding) return 'Branding';
+    let normalIndex = 0;
+    for (const item of state.texts) {
+        if (!item.isBranding) normalIndex++;
+        if (item.id === textItem.id) return `Text ${normalIndex}`;
+    }
+    return 'Text 1';
+}
+
+function getDefaultBrandingLayer() {
+    return {
+        id: 'branding-text',
+        isBranding: true,
+        text: '@the_hindi_diary',
+        fontFamily: "'Outfit', sans-serif",
+        fontName: 'Outfit',
+        fontSize: 32,
+        color: getContrastDefaultColor(),
+        isBold: false,
+        isItalic: false,
+        isUnderline: false,
+        alignment: 'center',
+        x: canvas.width / 2,
+        y: Math.round(canvas.height * 0.88),
+        maxWidth: Math.round(canvas.width * 0.85),
+        bounds: null
+    };
+}
+
+function updateBrandingPreviewLabel() {
+    if (!brandingPreviewLabel) return;
+    const activeBranding = state.texts.find(t => t.isBranding) || state.brandingTemplate;
+    const label = activeBranding && activeBranding.text ? activeBranding.text.trim() : '';
+    brandingPreviewLabel.textContent = label || '@the_hindi_diary';
+}
+
+function toggleBranding(enabled) {
+    state.brandingEnabled = !!enabled;
+    if (toggleBrandingCheckbox) {
+        toggleBrandingCheckbox.checked = state.brandingEnabled;
+    }
+
+    if (state.brandingEnabled) {
+        let brandingLayer = state.texts.find(t => t.isBranding);
+        if (!brandingLayer) {
+            brandingLayer = state.brandingTemplate
+                ? { ...state.brandingTemplate, id: 'branding-text', isBranding: true, bounds: null }
+                : getDefaultBrandingLayer();
+
+            brandingLayer.x = Math.min(canvas.width - 40, Math.max(40, brandingLayer.x));
+            brandingLayer.y = Math.min(canvas.height - 80, Math.max(80, brandingLayer.y));
+            state.texts.push(brandingLayer);
+        }
+        updateBrandingPreviewLabel();
+        setActiveText(brandingLayer.id, false);
+        return;
+    }
+
+    const brandingIdx = state.texts.findIndex(t => t.isBranding);
+    if (brandingIdx !== -1) {
+        state.brandingTemplate = { ...state.texts[brandingIdx], bounds: null };
+        state.texts.splice(brandingIdx, 1);
+    }
+
+    if (state.texts.length === 0) {
+        state.texts.push({
+            id: `text-${Date.now()}`,
+            text: '',
+            fontFamily: "'Noto Sans Devanagari', sans-serif",
+            fontName: 'Noto Sans Devanagari',
+            fontSize: 52,
+            color: getContrastDefaultColor(),
+            isBold: false,
+            isItalic: false,
+            isUnderline: false,
+            alignment: 'center',
+            x: canvas.width / 2,
+            y: Math.round(canvas.height / 2),
+            maxWidth: 918,
+            bounds: null
+        });
+    }
+
+    if (state.activeTextId === 'branding-text' || !getActiveText()) {
+        state.activeTextId = state.texts[0].id;
+    }
+
+    updateBrandingPreviewLabel();
+    renderTextTabs();
+    syncUIWithActiveText(false);
+    drawCanvasPreview();
+}
+
 function renderTextTabs() {
     if (!textTabsList) return;
     textTabsList.innerHTML = '';
 
-    state.texts.forEach((textItem, idx) => {
+    state.texts.forEach((textItem) => {
         const tab = document.createElement('button');
         tab.type = 'button';
         const isActive = textItem.id === state.activeTextId;
         tab.className = `text-tab-btn ${isActive ? 'active' : ''}`;
 
-        const titleText = `Text ${idx + 1}`;
+        const titleText = getTextDisplayName(textItem);
 
         const labelSpan = document.createElement('span');
         labelSpan.textContent = titleText;
@@ -300,8 +419,7 @@ function syncUIWithActiveText(focusInput = false) {
     const activeText = getActiveText();
     if (!activeText) return;
 
-    const idx = getTextIndex(activeText.id);
-    const displayName = `Text ${idx + 1}`;
+    const displayName = getTextDisplayName(activeText);
 
     if (activeLayerTitle) activeLayerTitle.textContent = displayName;
     if (styleTargetLayer) styleTargetLayer.textContent = displayName;
@@ -370,7 +488,7 @@ function addNewText() {
     const count = state.texts.length + 1;
     const currentActive = getActiveText();
 
-    let newY = 960;
+    let newY = Math.round(canvas.height / 2);
     if (currentActive) {
         newY = currentActive.y + 110;
         if (newY > canvas.height - 180) {
@@ -378,7 +496,7 @@ function addNewText() {
         }
     }
 
-    const defaultColor = isColorLight(state.solidColor) ? '#111111' : '#ffffff';
+    const defaultColor = getContrastDefaultColor();
 
     const newText = {
         id: `text-${Date.now()}`,
@@ -393,7 +511,7 @@ function addNewText() {
         alignment: 'center',
         x: canvas.width / 2,
         y: newY,
-        maxWidth: 918,
+        maxWidth: Math.round(canvas.width * 0.85),
         bounds: null
     };
 
@@ -407,7 +525,17 @@ function deleteTextById(id) {
     const idx = state.texts.findIndex(t => t.id === id);
     if (idx === -1) return;
 
+    const removed = state.texts[idx];
     state.texts.splice(idx, 1);
+
+    if (removed && removed.isBranding) {
+        state.brandingTemplate = { ...removed, bounds: null };
+        state.brandingEnabled = false;
+        if (toggleBrandingCheckbox) {
+            toggleBrandingCheckbox.checked = false;
+        }
+        updateBrandingPreviewLabel();
+    }
 
     if (state.activeTextId === id) {
         const nextActive = state.texts[Math.max(0, idx - 1)];
@@ -431,6 +559,7 @@ function duplicateActiveText() {
     const cloned = {
         ...activeText,
         id: `text-${Date.now()}`,
+        isBranding: false,
         y: Math.min(canvas.height - 100, activeText.y + 90),
         bounds: null
     };
@@ -466,38 +595,40 @@ function toggleUnderline() {
     drawCanvasPreview();
 }
 
-// --- POST FORMAT CONTROLLER (9:16 Story vs 1:1 Square) ---
+// --- POST FORMAT CONTROLLER (9:16 Story vs 1:1 Square vs 16:9 YT) ---
 function setPostFormat(format) {
+    const oldWidth = canvas.width;
     const oldHeight = canvas.height;
-    state.format = format; // '9:16' or '1:1'
+    state.format = format; // '9:16', '1:1', or '16:9'
+
+    const dims = getFormatDimensions(format);
+    canvas.width = dims.width;
+    canvas.height = dims.height;
 
     const btnMobFormatStory = document.getElementById('btn-mob-format-story');
     const btnMobFormatSquare = document.getElementById('btn-mob-format-square');
+    const btnMobFormatYt = document.getElementById('btn-mob-format-yt');
 
-    if (format === '1:1') {
-        canvas.width = 1080;
-        canvas.height = 1080;
-        if (previewAspectContainer) previewAspectContainer.classList.add('format-square');
-        if (previewFormatPill) previewFormatPill.textContent = '1:1 Square';
-        if (btnFormatStory) btnFormatStory.classList.remove('active');
-        if (btnFormatSquare) btnFormatSquare.classList.add('active');
-        if (btnMobFormatStory) btnMobFormatStory.classList.remove('active');
-        if (btnMobFormatSquare) btnMobFormatSquare.classList.add('active');
-    } else {
-        canvas.width = 1080;
-        canvas.height = 1920;
-        if (previewAspectContainer) previewAspectContainer.classList.remove('format-square');
-        if (previewFormatPill) previewFormatPill.textContent = '9:16 Story';
-        if (btnFormatStory) btnFormatStory.classList.add('active');
-        if (btnFormatSquare) btnFormatSquare.classList.remove('active');
-        if (btnMobFormatStory) btnMobFormatStory.classList.add('active');
-        if (btnMobFormatSquare) btnMobFormatSquare.classList.remove('active');
+    if (previewAspectContainer) {
+        previewAspectContainer.classList.toggle('format-square', format === '1:1');
+        previewAspectContainer.classList.toggle('format-yt', format === '16:9');
     }
+    if (previewFormatPill) previewFormatPill.textContent = dims.label;
 
-    // Scale texts Y positions proportionally so they stay visible
+    if (btnFormatStory) btnFormatStory.classList.toggle('active', format === '9:16');
+    if (btnFormatSquare) btnFormatSquare.classList.toggle('active', format === '1:1');
+    if (btnFormatYt) btnFormatYt.classList.toggle('active', format === '16:9');
+
+    if (btnMobFormatStory) btnMobFormatStory.classList.toggle('active', format === '9:16');
+    if (btnMobFormatSquare) btnMobFormatSquare.classList.toggle('active', format === '1:1');
+    if (btnMobFormatYt) btnMobFormatYt.classList.toggle('active', format === '16:9');
+
+    // Scale text positions and wrapping widths proportionally to the new canvas dimensions
+    const widthRatio = canvas.width / oldWidth;
     const heightRatio = canvas.height / oldHeight;
     state.texts.forEach(t => {
         t.y = Math.min(canvas.height - 80, Math.max(80, t.y * heightRatio));
+        t.maxWidth = Math.round((t.maxWidth || 918) * widthRatio);
         if (t.alignment === 'center') {
             t.x = canvas.width / 2;
         } else if (t.alignment === 'left') {
@@ -861,28 +992,47 @@ function updateCharCount() {
 
 // --- EVENT LISTENERS SETUP ---
 function setupEventListeners() {
-    // Post Format Listeners (9:16 Story vs 1:1 Square)
+    // Post Format Listeners (9:16 Story vs 1:1 Square vs 16:9 YT)
     if (btnFormatStory) {
         btnFormatStory.addEventListener('click', () => setPostFormat('9:16'));
     }
     if (btnFormatSquare) {
         btnFormatSquare.addEventListener('click', () => setPostFormat('1:1'));
     }
+    if (btnFormatYt) {
+        btnFormatYt.addEventListener('click', () => setPostFormat('16:9'));
+    }
 
     // Mobile Top Bar Format Buttons
     const btnMobFormatStory = document.getElementById('btn-mob-format-story');
     const btnMobFormatSquare = document.getElementById('btn-mob-format-square');
+    const btnMobFormatYt = document.getElementById('btn-mob-format-yt');
     if (btnMobFormatStory) {
         btnMobFormatStory.addEventListener('click', () => setPostFormat('9:16'));
     }
     if (btnMobFormatSquare) {
         btnMobFormatSquare.addEventListener('click', () => setPostFormat('1:1'));
     }
+    if (btnMobFormatYt) {
+        btnMobFormatYt.addEventListener('click', () => setPostFormat('16:9'));
+    }
 
     // Mobile Top Bar Download 8K Button
     const btnMobDownload8k = document.getElementById('btn-mob-download-8k');
     if (btnMobDownload8k) {
         btnMobDownload8k.addEventListener('click', handleDownload8K);
+    }
+
+    // Save current Image poster before navigating to video.html
+    if (btnModeVideo) {
+        btnModeVideo.addEventListener('click', () => {
+            try {
+                if (typeof window.exportImagePosterAsDataUrl === 'function') {
+                    const poster = window.exportImagePosterAsDataUrl();
+                    localStorage.setItem('tashveer_latest_poster', JSON.stringify(poster));
+                }
+            } catch (_) {}
+        });
     }
 
     // Mobile Bottom Navigation Bar Items
@@ -907,6 +1057,14 @@ function setupEventListeners() {
     }
     if (btnDeleteText) {
         btnDeleteText.addEventListener('click', deleteActiveText);
+    }
+
+    // Default Branding Toggle (OFF by default)
+    if (toggleBrandingCheckbox) {
+        toggleBrandingCheckbox.checked = state.brandingEnabled;
+        toggleBrandingCheckbox.addEventListener('change', (e) => {
+            toggleBranding(e.target.checked);
+        });
     }
 
     // Font Style Buttons (Bold, Italic, Underline)
@@ -981,6 +1139,9 @@ function setupEventListeners() {
             const activeText = getActiveText();
             if (activeText) {
                 activeText.text = quoteInput.value;
+                if (activeText.isBranding) {
+                    updateBrandingPreviewLabel();
+                }
             }
             updateCharCount();
             updateInlineFontPreviews();
@@ -1225,22 +1386,23 @@ async function generateAiImages(prompt, clearGrid = true) {
 }
 
 // --- RENDER ALL TEXT OVERLAYS & CANVAS DRAW ---
-function drawCanvasPreview(customCanvas = null, customCtx = null, targetWidth = 1080, targetHeight = null) {
+function drawCanvasPreview(customCanvas = null, customCtx = null, targetWidth = null, targetHeight = null) {
     const activeCanvas = customCanvas || canvas;
     const activeCtx = customCtx || ctx;
+    const w = targetWidth !== null ? targetWidth : activeCanvas.width;
     const canvasH = targetHeight !== null ? targetHeight : activeCanvas.height;
 
-    activeCtx.clearRect(0, 0, targetWidth, canvasH);
+    activeCtx.clearRect(0, 0, w, canvasH);
 
     // 1. Draw Background (Solid Color or Image)
     if (state.bgType === 'color') {
         activeCtx.fillStyle = state.solidColor || '#ffffff';
-        activeCtx.fillRect(0, 0, targetWidth, canvasH);
+        activeCtx.fillRect(0, 0, w, canvasH);
     } else {
         if (state.selectedImageElement) {
             const img = state.selectedImageElement;
             const imgRatio = img.width / img.height;
-            const canvasRatio = targetWidth / canvasH;
+            const canvasRatio = w / canvasH;
 
             let sx, sy, sWidth, sHeight;
 
@@ -1256,20 +1418,20 @@ function drawCanvasPreview(customCanvas = null, customCtx = null, targetWidth = 
                 sy = (img.height - sHeight) / 2;
             }
 
-            activeCtx.drawImage(img, sx, sy, sWidth, sHeight, 0, 0, targetWidth, canvasH);
+            activeCtx.drawImage(img, sx, sy, sWidth, sHeight, 0, 0, w, canvasH);
         } else {
             const fallbackGrad = activeCtx.createRadialGradient(
-                targetWidth / 2, canvasH / 2, 50,
-                targetWidth / 2, canvasH / 2, targetWidth
+                w / 2, canvasH / 2, 50,
+                w / 2, canvasH / 2, w
             );
             fallbackGrad.addColorStop(0, '#1c1917');
             fallbackGrad.addColorStop(1, '#0c0a09');
             activeCtx.fillStyle = fallbackGrad;
-            activeCtx.fillRect(0, 0, targetWidth, canvasH);
+            activeCtx.fillRect(0, 0, w, canvasH);
         }
     }
 
-    const scaleFactor = targetWidth / 1080;
+    const scaleFactor = w / canvas.width;
     const heightScale = canvasH / canvas.height;
 
     // Reset shadow completely
@@ -1298,14 +1460,14 @@ function drawCanvasPreview(customCanvas = null, customCtx = null, targetWidth = 
         activeCtx.textAlign = textItem.alignment || 'center';
         activeCtx.textBaseline = 'middle';
 
-        const maxTextWidth = (textItem.maxWidth || 918) * scaleFactor;
+        const maxTextWidth = (textItem.maxWidth || Math.round(canvas.width * 0.85)) * scaleFactor;
         const lines = wrapText(activeCtx, rawQuote, maxTextWidth);
 
         const lineSpacing = baseFontSize * 1.5;
         const totalTextHeight = (lines.length - 1) * lineSpacing;
 
-        const centerY = (textItem.y || 960) * heightScale;
-        const xPos = (textItem.x || 540) * scaleFactor;
+        const centerY = (textItem.y || Math.round(canvas.height / 2)) * heightScale;
+        const xPos = (textItem.x || (canvas.width / 2)) * scaleFactor;
 
         let startY = centerY - (totalTextHeight / 2);
 
@@ -1461,9 +1623,35 @@ function wrapText(context, text, maxWidth) {
     return allLines;
 }
 
-// --- 8K HIGH RESOLUTION EXPORT HANDLING ---
+// --- FULL HD COMPACT EXPORT HANDLING ---
+/**
+ * Encodes a canvas as JPEG, stepping down quality if needed to stay under maxBytes.
+ */
+function canvasToCompactJpegBlob(canvasEl, maxBytes = 1024 * 1024) {
+    const qualities = [0.92, 0.86, 0.80, 0.74];
+
+    const encodeAt = (quality) => new Promise((resolve) => {
+        canvasEl.toBlob((blob) => resolve(blob), 'image/jpeg', quality);
+    });
+
+    return (async () => {
+        let lastBlob = null;
+        for (const q of qualities) {
+            const blob = await encodeAt(q);
+            if (!blob) continue;
+            lastBlob = blob;
+            if (blob.size <= maxBytes) {
+                return blob;
+            }
+        }
+        return lastBlob;
+    })();
+}
+
 function handleDownload8K() {
+    const btnMobDownload = document.getElementById('btn-mob-download-8k');
     btnDownload8k.disabled = true;
+    if (btnMobDownload) btnMobDownload.disabled = true;
     downloadSpinner.classList.remove('hidden');
 
     modalProcessing.classList.remove('hidden');
@@ -1472,18 +1660,21 @@ function handleDownload8K() {
     updateModalStep(3, 'pending');
     updateModalStep(4, 'pending');
 
-    const exportWidth = 4320;
-    const exportHeight = state.format === '1:1' ? 4320 : 7680;
+    const dims = getFormatDimensions();
+    const exportWidth = dims.width;
+    const exportHeight = dims.height;
 
     const step1El = document.querySelector('#pstep-1 span');
     if (step1El) {
-        step1El.textContent = `Upscaling background to ${exportWidth}x${exportHeight} pixels...`;
+        step1El.textContent = `Preparing Full HD ${exportWidth}x${exportHeight} canvas...`;
     }
 
     const exportCanvas = document.createElement('canvas');
     exportCanvas.width = exportWidth;
     exportCanvas.height = exportHeight;
     const exportCtx = exportCanvas.getContext('2d');
+    exportCtx.imageSmoothingEnabled = true;
+    exportCtx.imageSmoothingQuality = 'high';
 
     setTimeout(() => {
         updateModalStep(1, 'completed');
@@ -1499,30 +1690,32 @@ function handleDownload8K() {
                 updateModalStep(3, 'completed');
                 updateModalStep(4, 'active');
 
-                setTimeout(() => {
-                    exportCanvas.toBlob((blob) => {
+                setTimeout(async () => {
+                    try {
+                        const blob = await canvasToCompactJpegBlob(exportCanvas, 1024 * 1024);
                         if (blob) {
                             const url = URL.createObjectURL(blob);
                             const a = document.createElement('a');
                             a.href = url;
-                            a.download = `tashveer_ai_${state.format === '1:1' ? '1x1_square' : '9x16_story'}_${Date.now()}.png`;
+                            a.download = `tashveer_ai_${dims.slug}_HD_${Date.now()}.jpg`;
                             document.body.appendChild(a);
                             a.click();
                             document.body.removeChild(a);
                             URL.revokeObjectURL(url);
                         }
-
+                    } finally {
                         updateModalStep(4, 'completed');
                         setTimeout(() => {
                             modalProcessing.classList.add('hidden');
                             btnDownload8k.disabled = false;
+                            if (btnMobDownload) btnMobDownload.disabled = false;
                             downloadSpinner.classList.add('hidden');
-                        }, 500);
-                    }, 'image/png');
-                }, 1000);
-            }, 800);
-        }, 800);
-    }, 1000);
+                        }, 400);
+                    }
+                }, 400);
+            }, 350);
+        }, 350);
+    }, 350);
 }
 
 function updateModalStep(stepNumber, status) {
@@ -1647,7 +1840,7 @@ function drag(e) {
             newWidth = activeText.x - currentX;
         }
 
-        activeText.maxWidth = Math.max(150, Math.min(1000, newWidth));
+        activeText.maxWidth = Math.max(150, Math.min(canvas.width - 80, newWidth));
         drawCanvasPreview();
         if (e.cancelable) e.preventDefault();
         return;
@@ -1734,3 +1927,23 @@ function endDrag() {
     activeSideHandle = null;
     canvas.style.cursor = 'default';
 }
+
+/**
+ * Renders the current Image tab poster cleanly (without selection box) for Video tab import.
+ */
+window.exportImagePosterAsDataUrl = function () {
+    const dims = getFormatDimensions();
+    const exportWidth = dims.width;
+    const exportHeight = dims.height;
+    const offCanvas = document.createElement('canvas');
+    offCanvas.width = exportWidth;
+    offCanvas.height = exportHeight;
+    const offCtx = offCanvas.getContext('2d');
+    offCtx.imageSmoothingEnabled = true;
+    offCtx.imageSmoothingQuality = 'high';
+    drawCanvasPreview(offCanvas, offCtx, exportWidth, exportHeight);
+    return {
+        dataUrl: offCanvas.toDataURL('image/jpeg', 0.92),
+        format: state.format
+    };
+};
