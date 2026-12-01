@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="hi">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Video Creator - Full HD Quality</title>
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Noto+Sans+Devanagari:wght@400;600;800&family=Outfit:wght@300;400;600;800&family=Poppins:ital,wght@0,400;0,700;1,400;1,700&family=Rozha+One&family=Yatra+One&display=swap"
+        rel="stylesheet">
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+    <div class="app-container">
+        <!-- Top Mode Switcher Tabs: Image | Video -->
+        <nav class="mode-tabs-bar" aria-label="Creator Mode">
+            <div class="mode-tabs-group">
+                <a href="index.html" class="mode-tab-btn" id="btn-mode-image">
+                    <i class="fa-regular fa-image"></i> Image
+                </a>
+                <span class="mode-tabs-divider" aria-hidden="true"></span>
+                <a href="video.html" class="mode-tab-btn active" id="btn-mode-video" aria-current="page">
+                    <i class="fa-solid fa-film"></i> Video
+                </a>
+            </div>
+        </nav>
+
+        <main class="workspace video-workspace">
+            <!-- Left Side: Video Controls (Image Upload + Song Upload / Search) -->
+            <section class="controls-panel video-controls-panel">
+                <!-- Step 1: Image Upload / Import -->
+                <div class="card panel-section" id="vid-panel-image">
+                    <div class="section-header">
+                        <div class="section-header-content">
+                            <div class="section-title-row">
+                                <div>
+                                    <h2>1. Select Image</h2>
+                                    <p class="section-desc">Upload any image or import your poster from Image page</p>
+                                </div>
+                                <button type="button" id="vid-btn-use-poster" class="btn btn-add-more"
+                                    title="Use latest poster from Image page">
+                                    <i class="fa-solid fa-wand-magic-sparkles"></i> Use Image Poster
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="vid-upload-row">
+                        <input type="file" id="vid-image-upload" accept="image/*" hidden>
+                        <button type="button" id="vid-btn-upload-image" class="btn vid-upload-dropbtn">
+                            <i class="fa-solid fa-cloud-arrow-up"></i>
+                            <span>Upload Image from Device</span>
+                        </button>
+                    </div>
+
+                    <div id="vid-image-status" class="vid-selected-chip hidden">
+                        <img id="vid-image-thumb" src="" alt="Selected Image">
+                        <div class="vid-selected-chip-info">
+                            <strong id="vid-image-name">image.jpg</strong>
+                            <span id="vid-image-meta">1080 × 1920</span>
+                        </div>
+                        <button type="button" id="vid-btn-clear-image" class="vid-chip-remove" title="Remove Image">
+                            <i class="fa-solid fa-xmark"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Step 2: Song Upload OR Search (JioSaavn / Apple iTunes) -->
+                <div class="card panel-section" id="vid-panel-song">
+                    <div class="section-header">
+                        <div class="section-header-content">
+                            <div class="section-title-row">
+                                <div>
+                                    <h2>2. Select Song</h2>
+                                    <p class="section-desc">Search JioSaavn / Apple iTunes or upload your own audio</p>
+                                </div>
+                                <input type="file" id="vid-audio-upload" accept="audio/*" hidden>
+                                <button type="button" id="vid-btn-upload-audio" class="btn btn-add-more"
+                                    title="Upload audio file">
+                                    <i class="fa-solid fa-music"></i> Upload Song
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Reference-Style Song Search Bar -->
+                    <div class="song-search-toolbar">
+                        <div class="song-search-input-wrap">
+                            <input type="text" id="vid-song-query" placeholder="Search songs (e.g. haye, kesariya)..."
+                                autocomplete="off">
+                        </div>
+
+                        <!-- Source Dropdown (JioSaavn / Apple iTunes) -->
+                        <div class="song-source-dropdown" id="vid-source-dropdown">
+                            <button type="button" class="song-source-trigger" id="vid-source-trigger"
+                                aria-haspopup="listbox" aria-expanded="false">
+                                <i class="fa-solid fa-music"></i>
+                                <span id="vid-source-label">JioSaavn</span>
+                                <i class="fa-solid fa-chevron-down chevron-icon"></i>
+                            </button>
+                            <div class="song-source-menu hidden" id="vid-source-menu" role="listbox">
+                                <button type="button" class="song-source-option active" data-source="jiosaavn"
+                                    role="option" aria-selected="true">JioSaavn</button>
+                                <button type="button" class="song-source-option" data-source="itunes"
+                                    role="option" aria-selected="false">Apple iTunes</button>
+                            </div>
+                        </div>
+
+                        <button type="button" id="vid-btn-search-songs" class="btn song-search-btn">
+                            <i class="fa-solid fa-magnifying-glass"></i>
+                            <i class="fa-solid fa-spinner spinner-icon hidden" id="vid-search-spinner"></i>
+                            <span>Search Songs</span>
+                        </button>
+                    </div>
+
+                    <!-- Song Results List -->
+                    <div class="song-results-container" id="vid-song-results">
+                        <div class="song-results-empty">
+                            <i class="fa-solid fa-headphones"></i>
+                            <span>Search for a song above or click <strong>Upload Song</strong> to use your own audio.</span>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Right Side: Video Preview, Song Trim & Export -->
+            <section class="preview-panel video-preview-panel">
+                <div class="sticky-preview">
+                    <div class="preview-card-wrapper">
+                        <div class="preview-aspect-container" id="vid-preview-aspect-container">
+                            <div class="preview-card">
+                                <canvas id="vid-preview-canvas"></canvas>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Applied Song & Trim Controls -->
+                    <div class="card vid-applied-song-card" id="vid-applied-song-card">
+                        <div class="vid-applied-song-header">
+                            <div class="vid-applied-song-meta">
+                                <img id="vid-applied-art" src="" alt="" class="hidden">
+                                <div class="vid-applied-art-placeholder" id="vid-applied-art-placeholder">
+                                    <i class="fa-solid fa-music"></i>
+                                </div>
+                                <div class="vid-applied-song-text">
+                                    <strong id="vid-applied-title">No song selected</strong>
+                                    <span id="vid-applied-artist">Search & click "Use" or upload a song</span>
+                                </div>
+                            </div>
+                            <button type="button" id="vid-btn-preview-play" class="vid-preview-play-btn"
+                                disabled title="Preview Image + Song">
+                                <i class="fa-solid fa-play"></i>
+                            </button>
+                        </div>
+
+                        <div id="vid-trim-controls" class="vid-trim-controls hidden">
+                            <div class="vid-trim-row">
+                                <label for="vid-trim-start">Start At: <strong id="vid-trim-start-val">0:00</strong></label>
+                                <span class="vid-trim-total" id="vid-song-total-label">Total: 0:00</span>
+                            </div>
+                            <input type="range" id="vid-trim-start" min="0" max="0" step="1" value="0">
+
+                            <div class="vid-duration-row">
+                                <span>Clip Length:</span>
+                                <div class="toggle-group vid-duration-group" id="vid-duration-group">
+                                    <button type="button" class="btn btn-toggle active" data-sec="15">15s</button>
+                                    <button type="button" class="btn btn-toggle" data-sec="30">30s</button>
+                                    <button type="button" class="btn btn-toggle" data-sec="60">60s</button>
+                                    <button type="button" class="btn btn-toggle" data-sec="full">Full</button>
+                                </div>
+                            </div>
+
+                            <div class="vid-preview-progress-wrap">
+                                <div class="vid-preview-progress-bar">
+                                    <div class="vid-preview-progress-fill" id="vid-preview-progress-fill"></div>
+                                </div>
+                                <span id="vid-preview-time-label">0:00 / 0:15</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Export Video Button -->
+                    <div class="action-wrapper vid-export-action-wrap">
+                        <p id="vid-export-error" class="vid-export-error hidden"></p>
+                        <button type="button" id="vid-btn-export-video" class="btn btn-download">
+                            <span class="btn-icon-wrapper">
+                                <i class="fa-solid fa-film download-icon"></i>
+                                <i class="fa-solid fa-spinner spinner-icon hidden" id="vid-export-spinner"></i>
+                            </span>
+                            <span class="btn-text-wrapper">
+                                <span class="btn-title">Export HD Video</span>
+                                <span class="btn-desc">Image + Applied Song Audio</span>
+                            </span>
+                            <span class="btn-arrow-right">
+                                <i class="fa-solid fa-arrow-right"></i>
+                            </span>
+                        </button>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- Video Export Progress Modal -->
+    <div class="modal-overlay hidden" id="vid-modal-export">
+        <div class="modal-content card">
+            <div class="modal-spinner-wrapper">
+                <div class="hdr-glow-spinner"></div>
+                <i class="fa-solid fa-film magic-pulse"></i>
+            </div>
+            <h2>Generating HD Video</h2>
+            <p class="vid-modal-status" id="vid-modal-status">Preparing image &amp; audio...</p>
+            <div class="vid-export-progress-track">
+                <div class="vid-export-progress-fill" id="vid-export-progress-fill"></div>
+            </div>
+            <span class="vid-modal-percent" id="vid-modal-percent">0%</span>
+            <button type="button" id="vid-btn-cancel-export" class="btn-layer-tool btn-tool-delete">
+                <i class="fa-solid fa-xmark"></i> Cancel Export
+            </button>
+        </div>
+    </div>
+
+    <script src="video.js"></script>
+</body>
+
+</html>
