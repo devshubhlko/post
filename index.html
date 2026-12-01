@@ -4,7 +4,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Post Creator - 8K Quality</title>
+    <title>Post Creator - Full HD Quality</title>
     <!-- Google Fonts -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -18,6 +18,19 @@
 
 <body>
     <div class="app-container">
+        <!-- Top Mode Switcher Tabs: Image | Video -->
+        <nav class="mode-tabs-bar" aria-label="Creator Mode">
+            <div class="mode-tabs-group">
+                <a href="index.html" class="mode-tab-btn active" id="btn-mode-image" aria-current="page">
+                    <i class="fa-regular fa-image"></i> Image
+                </a>
+                <span class="mode-tabs-divider" aria-hidden="true"></span>
+                <a href="video.html" class="mode-tab-btn" id="btn-mode-video">
+                    <i class="fa-solid fa-film"></i> Video
+                </a>
+            </div>
+        </nav>
+
         <!-- Mobile Top Navigation Bar (Visible only on mobile <= 900px) -->
         <header class="mobile-top-bar" id="mobile-top-bar">
             <div class="mobile-top-brand">
@@ -27,8 +40,11 @@
                 <button type="button" class="btn btn-toggle" id="btn-mob-format-square" data-format="1:1">
                     <i class="fa-regular fa-square"></i> Square
                 </button>
+                <button type="button" class="btn btn-toggle" id="btn-mob-format-yt" data-format="16:9">
+                    YT
+                </button>
 
-                <button type="button" class="btn-mob-download" id="btn-mob-download-8k" title="Download 8K Poster">
+                <button type="button" class="btn-mob-download" id="btn-mob-download-8k" title="Download HD Poster">
                     <i class="fa-solid fa-download"></i> Export
                 </button>
 
@@ -60,6 +76,21 @@
                         <div class="text-tabs-list" id="text-tabs-list">
                             <!-- Populated dynamically via JS: Text 1, Text 2, etc. -->
                         </div>
+                    </div>
+
+                    <!-- Default Branding Toggle -->
+                    <div class="branding-toggle-bar">
+                        <div class="branding-toggle-info">
+                            <span class="branding-icon-badge"><i class="fa-solid fa-at"></i></span>
+                            <div class="branding-toggle-text">
+                                <span class="branding-title">Branding Watermark</span>
+                                <span class="branding-subtitle" id="branding-preview-label">@the_hindi_diary</span>
+                            </div>
+                        </div>
+                        <label class="switch-toggle" title="Toggle default branding (@the_hindi_diary)">
+                            <input type="checkbox" id="toggle-branding">
+                            <span class="switch-slider"></span>
+                        </label>
                     </div>
 
                     <!-- Selected Text Layer Control Banner -->
@@ -270,7 +301,7 @@
                         <div class="control-item">
                             <label>Font Style</label>
                             <div class="toggle-group" id="font-style-group">
-                                <button type="button" class="btn btn-toggle active" id="btn-style-bold" title="Bold">
+                                <button type="button" class="btn btn-toggle" id="btn-style-bold" title="Bold">
                                     <i class="fa-solid fa-bold"></i> <span>Bold</span>
                                 </button>
                                 <button type="button" class="btn btn-toggle" id="btn-style-italic" title="Italic">
@@ -333,16 +364,15 @@
                         <div class="toggle-group format-toggle-group">
                             <button type="button" class="btn btn-toggle active" id="btn-format-story"
                                 data-format="9:16">
-                                <i class="fa-solid fa-mobile-screen"></i> Story
+                                Story
                             </button>
                             <button type="button" class="btn btn-toggle" id="btn-format-square" data-format="1:1">
-                                <i class="fa-regular fa-square"></i> Square
+                                Square
+                            </button>
+                            <button type="button" class="btn btn-toggle" id="btn-format-yt" data-format="16:9">
+                                YT
                             </button>
                         </div>
-                        <button type="button" id="btn-preview-add-text" class="btn btn-preview-add"
-                            title="Add another text layer">
-                            <i class="fa-solid fa-plus"></i> Add Text
-                        </button>
                     </div>
 
                     <div class="preview-card-wrapper">
@@ -363,8 +393,8 @@
                                 <i class="fa-solid fa-spinner spinner-icon hidden" id="download-spinner"></i>
                             </span>
                             <span class="btn-text-wrapper">
-                                <span class="btn-title">Download 8K Poster</span>
-                                <span class="btn-desc">High Fidelity HDR Quality</span>
+                                <span class="btn-title">Download HD Poster</span>
+                                <span class="btn-desc">Crisp Full HD • Compact Size</span>
                             </span>
                             <span class="btn-arrow-right">
                                 <i class="fa-solid fa-arrow-right"></i>
@@ -383,12 +413,12 @@
                 <div class="hdr-glow-spinner"></div>
                 <i class="fa-solid fa-wand-magic-sparkles magic-pulse"></i>
             </div>
-            <h2>Processing 8K HDR Post</h2>
+            <h2>Processing Full HD Post</h2>
             <div class="process-steps">
                 <div class="step-item active" id="pstep-1">
                     <i class="fa-solid fa-circle-check check-icon"></i>
                     <i class="fa-solid fa-spinner spinner-icon spinning"></i>
-                    <span>Upscaling background to 4320x7680 pixels...</span>
+                    <span>Preparing Full HD 1080x1920 canvas...</span>
                 </div>
                 <div class="step-item" id="pstep-2">
                     <i class="fa-solid fa-circle-check check-icon"></i>
@@ -403,7 +433,7 @@
                 <div class="step-item" id="pstep-4">
                     <i class="fa-solid fa-circle-check check-icon"></i>
                     <i class="fa-solid fa-spinner spinner-icon spinning"></i>
-                    <span>Exporting final 8K JPEG asset...</span>
+                    <span>Optimizing & exporting HD JPEG...</span>
                 </div>
             </div>
         </div>
